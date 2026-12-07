@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Datalume: diagnóstico de qualidade, tratamento explicado e descobertas automáticas para qualquer arquivo CSV, direto no navegador.">
+  <meta name="google" content="notranslate">
+  <title>Datalume · do dado bruto à conclusão</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M9 22V14M15 22V9M21 22v-5' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='24' cy='9' r='3' fill='%23fbbf24'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="lib/plotly.min.js" defer></script>
+  <script src="charts.js" defer></script>
+  <script src="ai.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body class="notranslate" translate="no">
+<header class="barra">
+  <button type="button" class="menu-btn" id="menu-btn" aria-label="Abrir menu" aria-expanded="false">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </button>
+  <a class="marca" href="#inicio" data-ir="inicio" aria-label="Datalume, início">
+    <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--primaria)"/><path d="M9 22V14M15 22V9M21 22v-5" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="9" r="3" fill="#fbbf24"/></svg>
+    <span>Datalume</span>
+  </a>
+  <span class="arquivo-atual oculto" id="arquivo-atual"></span>
+  <div class="barra-acoes">
+    <button type="button" class="icone-btn" id="tema-btn" aria-label="Alternar tema claro/escuro" title="Tema claro/escuro">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+    </button>
+    <button type="button" class="btn secundario pequeno oculto" id="nova-btn">Nova análise</button>
+  </div>
+</header>
+
+<div class="estrutura">
+  <nav class="lateral" id="lateral" aria-label="Etapas da análise">
+    <ol class="etapas">
+      <li><button type="button" class="etapa ativa" data-ir="inicio"><span class="num">1</span><span><b>Carregar</b><small>Arquivo e opções</small></span></button></li>
+      <li><button type="button" class="etapa" data-ir="visao" disabled><span class="num">2</span><span><b>Visão geral</b><small>O que tem na base</small></span></button></li>
+      <li><button type="button" class="etapa" data-ir="diagnostico" disabled><span class="num">3</span><span><b>Diagnóstico</b><small>Problemas de qualidade</small></span></button></li>
+      <li><button type="button" class="etapa" data-ir="tratamento" disabled><span class="num">4</span><span><b>Tratamento</b><small>Decisões e justificativas</small></span></button></li>
+      <li><button type="button" class="etapa" data-ir="colunas" disabled><span class="num">5</span><span><b>Colunas</b><small>Perfil de cada campo</small></span></button></li>
+      <li><button type="button" class="etapa" data-ir="explorar" disabled><span class="num">6</span><span><b>Exploração</b><small>Monte suas análises</small></span></button></li>
+      <li><button type="button" class="etapa" data-ir="descobertas" disabled><span class="num">7</span><span><b>Descobertas</b><small>O que os dados mostram</small></span></button></li>
+      <li><button type="button" class="etapa" data-ir="conclusao" disabled><span class="num">8</span><span><b>Conclusão</b><small>Síntese e recomendações</small></span></button></li>
+    </ol>
+    <button type="button" class="etapa-sec" data-ir="metodo">Como o Datalume funciona</button>
+    <p class="privacidade-lateral">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z" fill="currentColor"/></svg>
+      Seus dados não saem deste navegador.
+    </p>
+  </nav>
+  <div class="veu" id="veu"></div>
+
+  <main id="conteudo">
+    <!-- ================= 1. CARREGAR ================= -->
+    <section id="inicio" class="secao ativa" aria-labelledby="t-inicio">
+      <div class="hero">
+        <div>
+          <p class="sobretitulo">Análise de dados com explicação em cada etapa</p>
+          <h1 id="t-inicio">Do dado bruto à conclusão</h1>
+          <p class="lead">Envie um arquivo CSV de qualquer área. O Datalume identifica sozinho o tipo de cada coluna, mede a qualidade,
+            trata os problemas explicando cada decisão e mostra o que os dados revelam, sem exigir nenhuma coluna específica.</p>
+          <ul class="garantias">
+            <li>Processamento 100% no navegador</li>
+            <li>Nenhum registro é apagado sem você escolher</li>
+            <li>Cada correção pode ser auditada</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="cartao">
+        <div id="aviso-file" class="alerta oculto">
+          Esta página foi aberta direto do disco (<code>file://</code>), e o navegador bloqueia o processamento em segundo plano.
+          Publique em um site (GitHub Pages ou Netlify) ou rode <code>python -m http.server</code> na pasta e acesse <code>http://localhost:8000</code>.
+        </div>
+        <label id="zona" class="zona" for="arquivo" tabindex="0">
+          <input type="file" id="arquivo" accept=".csv,.txt,.tsv,text/csv,text/plain">
+          <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <strong id="zona-titulo">Arraste seu arquivo aqui ou clique para escolher</strong>
+          <span id="zona-detalhe">CSV, TSV ou TXT, separado por ponto e vírgula, vírgula, tabulação ou barra vertical. Tem planilha do Excel? Salve como CSV.</span>
+        </label>
+
+        <div class="grade-2">
+          <label class="campo">
+            <span>Contexto da base <em>(opcional)</em></span>
+            <textarea id="contexto" rows="3" placeholder="Ex.: movimentações de estoque de 2024 a 2026, extraídas do sistema de gestão. Cada linha é um item movimentado."></textarea>
+            <small>Aparece na conclusão e ajuda a assistente de IA, se você ativar.</small>
+          </label>
+          <details class="opcoes" id="opcoes">
+            <summary>Opções de tratamento</summary>
+            <div class="opcoes-corpo">
+              <label class="campo-linha"><span>Linhas duplicadas</span>
+                <select id="o-duplicatas"><option value="sinalizar">Manter e sinalizar</option><option value="remover">Remover</option></select></label>
+              <label class="campo-linha"><span>Sensibilidade a valores extremos</span>
+                <select id="o-k"><option value="1.5">Alta (1,5 × IQR)</option><option value="3" selected>Padrão (3 × IQR)</option><option value="5">Baixa (5 × IQR)</option></select></label>
+              <label class="check"><input type="checkbox" id="o-grafias" checked> Unificar grafias diferentes do mesmo valor</label>
+              <label class="check"><input type="checkbox" id="o-descricoes" checked> Corrigir descrições pelo código predominante</label>
+              <label class="check"><input type="checkbox" id="o-calculo" checked> Calcular valores ausentes por relação aritmética</label>
+              <label class="check"><input type="checkbox" id="o-arquivo" checked> Preparar arquivo tratado para download</label>
+            </div>
+          </details>
+        </div>
+
+        <div class="acoes-linha">
+          <button type="button" class="btn" id="btn-processar" disabled>Analisar arquivo</button>
+          <button type="button" class="btn secundario" id="btn-exemplo">Usar dados de exemplo</button>
+        </div>
+        <div id="progresso" class="progresso oculto" aria-live="polite">
+          <div class="barra-prog"><div id="barra-interna"></div></div>
+          <span id="progresso-texto"></span>
+        </div>
+        <div id="erro" class="alerta erro oculto" role="alert"></div>
+      </div>
+
+      <div class="passos-intro">
+        <div class="passo-card"><b>1. Entende</b><p>Detecta separador, codificação, cabeçalho e o tipo de cada coluna: número, data, categoria, código, texto ou sim/não.</p></div>
+        <div class="passo-card"><b>2. Diagnostica</b><p>Mede completude, validade, unicidade e consistência, e encontra relações entre colunas.</p></div>
+        <div class="passo-card"><b>3. Trata</b><p>Aplica regras explicadas, mantém o registro sempre que possível e sinaliza o que precisa de validação.</p></div>
+        <div class="passo-card"><b>4. Conclui</b><p>Gera descobertas com gráficos, explica por que cada uma importa e monta uma conclusão.</p></div>
+      </div>
+    </section>
+
+    <!-- ================= 2. VISÃO GERAL ================= -->
+    <section id="visao" class="secao" aria-labelledby="t-visao">
+      <header class="secao-cab">
+        <h2 id="t-visao">Visão geral</h2>
+        <p class="explica"><b>Nesta etapa:</b> o tamanho da base, o tipo identificado para cada coluna e o índice de qualidade antes e depois do tratamento.</p>
+      </header>
+      <div class="veredito" id="veredito"></div>
+      <div class="kpis" id="kpis-visao"></div>
+      <div class="grade-2">
+        <div class="cartao"><h3>Tipos de coluna identificados</h3><p class="nota">Cada coluna foi classificada analisando uma amostra do início, do meio e do fim do arquivo.</p><div class="grafico" id="g-tipos"></div></div>
+        <div class="cartao"><h3>Índice de qualidade por dimensão</h3><p class="nota">De 0 a 100. A barra cinza é a base original; a verde, a base tratada.</p><div class="grafico" id="g-qualidade"></div></div>
+      </div>
+      <div class="cartao">
+        <h3>Colunas</h3>
+        <div class="tabela" id="tab-colunas"></div>
+      </div>
+      <div class="cartao oculto" id="avisos-arquivo"></div>
+    </section>
+
+    <!-- ================= 3. DIAGNÓSTICO ================= -->
+    <section id="diagnostico" class="secao" aria-labelledby="t-diag">
+      <header class="secao-cab">
+        <h2 id="t-diag">Diagnóstico de qualidade</h2>
+        <p class="explica"><b>Nesta etapa:</b> cada tipo de problema encontrado, quantos registros afeta e como fica depois do tratamento. Problemas que continuam depois foram mantidos de propósito e sinalizados, porque dependem de validação na origem.</p>
+      </header>
+      <div class="cartao">
+        <h3>Dimensões avaliadas</h3>
+        <div class="dimensoes" id="dimensoes"></div>
+      </div>
+      <div class="cartao">
+        <h3>Problemas encontrados: antes e depois</h3>
+        <div class="tabela" id="tab-problemas"></div>
+      </div>
+      <div class="cartao">
+        <h3>Onde estão os problemas</h3>
+        <p class="nota">Quantidade de células com problema em cada coluna, por tipo.</p>
+        <div class="grafico" id="g-problemas-coluna"></div>
+      </div>
+    </section>
+
+    <!-- ================= 4. TRATAMENTO ================= -->
+    <section id="tratamento" class="secao" aria-labelledby="t-trat">
+      <header class="secao-cab">
+        <h2 id="t-trat">Tratamento e justificativas</h2>
+        <p class="explica"><b>Nesta etapa:</b> as regras aplicadas, por que cada uma existe, o risco de cada decisão e exemplos reais com o valor original ao lado do tratado.
+          <b>Princípio:</b> só corrigir quando há evidência e sinalizar o que depende de validação.</p>
+      </header>
+      <div class="cartao">
+        <h3>Relações descobertas entre colunas</h3>
+        <p class="nota">Encontradas automaticamente. São elas que permitem corrigir com evidência em vez de suposição.</p>
+        <div class="relacoes" id="relacoes"></div>
+      </div>
+      <div class="cartao">
+        <h3>Regras de tratamento</h3>
+        <div class="chips" id="filtro-classe" role="group" aria-label="Filtrar por classe"></div>
+        <div class="tabela" id="tab-regras"></div>
+      </div>
+      <div class="cartao"><h3>Registros afetados por regra</h3><div class="grafico" id="g-regras"></div></div>
+      <div class="cartao">
+        <h3>Auditoria</h3>
+        <p class="nota">Até 30 exemplos por regra. "Linha" é o número da linha no arquivo original.</p>
+        <label class="campo-linha"><span>Regra</span><select id="sel-regra"></select></label>
+        <div class="tabela" id="tab-exemplos"></div>
+      </div>
+      <div class="cartao">
+        <h3>Downloads</h3>
+        <div class="acoes-linha" id="downloads"></div>
+        <p class="nota">O arquivo tratado usa ponto e vírgula como separador, vírgula decimal e datas no formato AAAA-MM-DD, e abre direto no Excel em português. A coluna <code>_sinalizacoes</code> lista as regras aplicadas em cada linha.</p>
+      </div>
+    </section>
+
+    <!-- ================= 5. COLUNAS ================= -->
+    <section id="colunas" class="secao" aria-labelledby="t-col">
+      <header class="secao-cab">
+        <h2 id="t-col">Perfil das colunas</h2>
+        <p class="explica"><b>Nesta etapa:</b> escolha uma coluna para ver a distribuição dos valores, as estatísticas e uma leitura em linguagem simples.</p>
+      </header>
+      <div class="cartao">
+        <label class="campo-linha"><span>Coluna</span><select id="sel-coluna"></select></label>
+        <div class="perfil" id="perfil"></div>
+      </div>
+    </section>
+
+    <!-- ================= 6. EXPLORAÇÃO ================= -->
+    <section id="explorar" class="secao" aria-labelledby="t-exp">
+      <header class="secao-cab">
+        <h2 id="t-exp">Exploração</h2>
+        <p class="explica"><b>Nesta etapa:</b> monte a análise que quiser. Escolha <b>o que analisar</b> (categoria, data ou número), <b>qual medida</b> e <b>como agregar</b>. O tipo de gráfico se ajusta sozinho.</p>
+      </header>
+      <div class="cartao construtor">
+        <label class="campo"><span>Analisar por</span><select id="x-dim"></select></label>
+        <label class="campo" id="x-grao-c"><span>Agrupar datas por</span>
+          <select id="x-grao"><option value="dia">Dia</option><option value="semana">Semana</option><option value="mes" selected>Mês</option><option value="trimestre">Trimestre</option><option value="ano">Ano</option></select></label>
+        <label class="campo"><span>Medida</span><select id="x-med"></select></label>
+        <label class="campo" id="x-agg-c"><span>Agregação</span>
+          <select id="x-agg"><option value="soma">Soma</option><option value="media">Média</option><option value="min">Mínimo</option><option value="max">Máximo</option></select></label>
+        <label class="campo"><span>Dividir por <em>(opcional)</em></span><select id="x-seg"></select></label>
+        <label class="campo" id="x-top-c"><span>Mostrar</span>
+          <select id="x-top"><option value="10">10 maiores</option><option value="15" selected>15 maiores</option><option value="30">30 maiores</option><option value="60">60 maiores</option></select></label>
+        <label class="campo"><span>Filtrar coluna <em>(opcional)</em></span><select id="x-fcol"></select></label>
+        <details class="multi" id="x-fvals-c"><summary id="x-fvals-resumo">Todos os valores</summary><div id="x-fvals"></div></details>
+        <label class="check"><input type="checkbox" id="x-excl"> Desconsiderar registros sinalizados</label>
+      </div>
+      <div class="cartao">
+        <div class="exp-cab"><h3 id="x-titulo">Resultado</h3><span class="nota" id="x-info" aria-live="polite"></span></div>
+        <div class="grafico" id="g-explorar"></div>
+        <p class="como-ler" id="x-leitura"></p>
+        <details><summary>Ver tabela</summary><div class="tabela" id="tab-explorar"></div></details>
+      </div>
+    </section>
+
+    <!-- ================= 7. DESCOBERTAS ================= -->
+    <section id="descobertas" class="secao" aria-labelledby="t-desc">
+      <header class="secao-cab">
+        <h2 id="t-desc">Descobertas</h2>
+        <p class="explica"><b>Nesta etapa:</b> o que os dados mostram, em ordem de relevância. Cada descoberta diz o que foi encontrado, por que importa e qual o próximo passo.
+          <span class="legenda-nivel"><span class="selo fato">Fato</span> comprovado nos dados · <span class="selo atencao">Atenção</span> merece verificação · <span class="selo hipotese">Hipótese</span> precisa de validação</span></p>
+      </header>
+      <div class="chips" id="filtro-desc" role="group" aria-label="Filtrar descobertas"></div>
+      <div class="descobertas" id="lista-descobertas"></div>
+    </section>
+
+    <!-- ================= 8. CONCLUSÃO ================= -->
+    <section id="conclusao" class="secao" aria-labelledby="t-conc">
+      <header class="secao-cab">
+        <h2 id="t-conc">Conclusão</h2>
+        <p class="explica"><b>Nesta etapa:</b> a síntese de tudo, pronta para apresentar. O texto é gerado a partir dos números calculados; você pode complementar com suas observações e exportar.</p>
+      </header>
+      <article class="cartao relatorio" id="relatorio"></article>
+      <div class="cartao">
+        <h3>Observações do analista</h3>
+        <p class="nota">Registre suas interpretações e o contexto de negócio. Elas ficam salvas neste navegador e entram no relatório impresso.</p>
+        <textarea id="notas" rows="6" placeholder="Ex.: a queda em fevereiro coincide com a troca de sistema..."></textarea>
+      </div>
+      <div class="cartao" id="ia-cartao">
+        <div class="exp-cab"><h3>Narrativa com IA <em class="opcional">opcional</em></h3><button type="button" class="btn secundario pequeno" id="ia-config-btn">Configurar</button></div>
+        <p class="nota">A análise acima não depende de IA. Se você ativar, a IA recebe <b>apenas o resumo estatístico</b> (nomes de colunas, indicadores e descobertas), nunca as linhas do arquivo, e redige uma narrativa executiva. Os números continuam vindo do Datalume.</p>
+        <div class="ia-config oculto" id="ia-config">
+          <label class="campo-linha"><span>Modo</span>
+            <select id="ia-modo"><option value="servidor">Servidor do Datalume (chave guardada no servidor)</option><option value="direto">Minha chave (fica só nesta aba)</option></select></label>
+          <label class="campo-linha" id="ia-endpoint-c"><span>Endereço</span><input type="text" id="ia-endpoint" value="/api/insights"></label>
+          <label class="campo-linha ia-direto"><span>URL da API compatível com OpenAI</span><input type="text" id="ia-base" value="https://api.openai.com/v1"></label>
+          <label class="campo-linha ia-direto"><span>Modelo</span><input type="text" id="ia-modelo" placeholder="nome do modelo do seu provedor"></label>
+          <label class="campo-linha ia-direto"><span>Chave de API</span><input type="password" id="ia-chave" autocomplete="off"></label>
+          <p class="nota ia-direto">A chave fica só na memória desta aba e é enviada direto ao provedor que você informou.</p>
+        </div>
+        <div class="acoes-linha"><button type="button" class="btn" id="ia-gerar">Gerar narrativa</button></div>
+        <div id="ia-saida" class="ia-saida oculto" aria-live="polite"></div>
+      </div>
+      <div class="acoes-linha final">
+        <button type="button" class="btn" id="btn-imprimir">Imprimir ou salvar em PDF</button>
+        <button type="button" class="btn secundario" id="btn-relatorio-html">Baixar relatório (HTML)</button>
+      </div>
+    </section>
+
+    <!-- ================= MÉTODO ================= -->
+    <section id="metodo" class="secao" aria-labelledby="t-met">
+      <header class="secao-cab"><h2 id="t-met">Como o Datalume funciona</h2></header>
+      <div class="cartao texto-longo">
+        <h3>1. Leitura</h3>
+        <p>O arquivo é lido no seu navegador, em blocos de 8 MB, por um processo em segundo plano. Assim a tela não trava e arquivos com milhões de linhas cabem na memória. Nada é enviado a servidores.</p>
+        <h3>2. Identificação das colunas</h3>
+        <p>Uma amostra do início, do meio e do fim do arquivo define o tipo de cada coluna. <b>Número</b> quando 90% ou mais dos valores são numéricos (o formato 1.234,56 ou 1,234.56 também é detectado). <b>Data</b> nos formatos dia/mês/ano, mês/dia/ano ou ano-mês-dia. <b>Código</b> quando o nome indica identificador ou os valores quase não se repetem. <b>Categoria</b> quando os valores se repetem. Também há <b>texto livre</b> e <b>sim/não</b>.</p>
+        <h3>3. Relações entre colunas</h3>
+        <p><b>Fórmulas:</b> testa todas as combinações A × B = C entre colunas numéricas e aceita uma relação quando ela vale em 75% ou mais da amostra.
+          <b>Dependências:</b> identifica quando um código determina uma descrição (pureza de 97% ou mais).
+          <b>Chaves:</b> colunas de código com 99% ou mais de valores únicos.</p>
+        <h3>4. Índice de qualidade</h3>
+        <p>É uma média ponderada de quatro dimensões, de 0 a 100: completude (30%), validade (25%), unicidade (20%) e consistência (25%). Acima de 90 a base está pronta para análise; entre 75 e 90 é utilizável com ressalvas; abaixo de 75 precisa de tratamento na origem.</p>
+        <h3>5. Valores extremos</h3>
+        <p>Um valor é sinalizado quando fica abaixo de Q1 − k × IQR ou acima de Q3 + k × IQR. Q1 e Q3 são o primeiro e o terceiro quartil, e IQR é a distância entre eles. O k padrão é 3, um critério conservador que sinaliza só desvios fortes.</p>
+        <h3>6. Descobertas</h3>
+        <p>Regras estatísticas procuram: tendência mensal (regressão linear, considerada quando explica 30% ou mais da variação e muda pelo menos 1% ao mês), meses atípicos (2 desvios-padrão), concentração (participação dos 20% maiores, curva ABC), segmentos com média 2 vezes maior que a geral, correlações de 0,6 ou mais e distribuições assimétricas.</p>
+        <h3>7. Limitações</h3>
+        <p>Os tipos e as relações são inferidos e podem errar em bases muito heterogêneas: confira a aba Visão geral. Correlação não indica causa. As interpretações dependem do contexto do negócio, que só você conhece.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="rodape">Datalume · análise de dados explicada · os arquivos são processados localmente no seu navegador</footer>
+</body>
+</html>
