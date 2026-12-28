@@ -31,7 +31,7 @@ O navegador bloqueia o processamento em segundo plano em páginas abertas direto
 ```
 python -m http.server 8000
 ```
-Acesse http://localhost:8000 e clique em **Usar dados de exemplo** ou envie seu CSV.
+Acesse https://datalume-kauan.netlify.app/ e clique em **Usar dados de exemplo** ou envie seu CSV.
 
 ## Publicar
 - **Netlify:** conecte o repositório ou arraste a pasta em app.netlify.com/drop. O `netlify.toml` já está configurado.
